@@ -23,6 +23,8 @@ import org.eclipse.epsilon.egl.analyse.EgxStaticAnalyser;
 import org.eclipse.epsilon.eol.EolModule;
 import org.eclipse.epsilon.eol.analyse.EolStaticAnalyser;
 import org.eclipse.epsilon.eol.types.EolType;
+import org.eclipse.epsilon.etl.EtlModule;
+import org.eclipse.epsilon.etl.analyse.EtlStaticAnalyser;
 import org.eclipse.epsilon.evl.EvlModule;
 import org.eclipse.epsilon.evl.analyse.EvlStaticAnalyser;
 import org.junit.After;
@@ -63,6 +65,10 @@ public abstract class AbstractStaticAnalysisTest extends AbstractBaseTest {
 		case "egx":
 			module = new EgxModule();
 			staticAnalyser = new EgxStaticAnalyser(createModelFactory());
+			break;
+		case "etl":
+			module = new EtlModule();
+			staticAnalyser = new EtlStaticAnalyser(createModelFactory());
 			break;
 		default:
 			fail("Unknown file extension, can't find suitable module");

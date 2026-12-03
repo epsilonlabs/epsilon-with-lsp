@@ -1,0 +1,18 @@
+// Pre-conditions see self and the parameters of an operation, while
+// post-conditions are evaluated after its body, with its result in _result
+
+$pre /*Boolean*/n > 0
+$post (/*Integer*/_result) > n
+operation twice(n : Integer) : Integer {
+	return n * 2;
+}
+
+$pre (/*String*/self).length() > n
+$pre _result.isDefined()
+$post nme.isDefined()
+operation String repeat(n : Integer) : String {
+	return self + n;
+}
+
+//![11:5-11:12] Undefined variable or type _result
+//![12:6-12:9] Undefined variable or type nme

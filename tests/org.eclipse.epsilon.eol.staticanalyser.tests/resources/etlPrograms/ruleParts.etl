@@ -1,0 +1,38 @@
+model Source driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+model Target driver EMF {nsuri="sa"};
+
+// Every part of a rule is analysed: its annotations, target initializers,
+// guard and body, as well as the pre and post blocks around the rules
+
+$priority /*Integer*/1
+pre {
+	var prefix : String = "copy";
+}
+
+@abstract
+rule Named2A
+	transform s : Source!ENamedElement
+	to a : Target!A {
+}
+
+$greedy /*Boolean*/prefix.length() > 3
+rule Class2B
+	transform s : Source!EClass
+	to b : Target!B = /*Target!B*/new Target!B, c : Target!C
+	extends Named2A {
+	guard : /*Boolean*/s.name.startsWith(prefix)
+	b.name = /*String*/prefix + s.name;
+}
+
+rule Package2Container
+	transform s : Source!EPackage
+	to c : Target!container = /*Target!container*/Target!container.all.first() {
+	guard {
+		return /*Boolean*/s.eClassifiers.isEmpty();
+	}
+	c.objects.add(/*Target!B*/new Target!B);
+}
+
+post {
+	/*Integer*/Target!B.all.size();
+}

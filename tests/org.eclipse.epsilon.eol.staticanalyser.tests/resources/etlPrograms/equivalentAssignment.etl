@@ -1,0 +1,20 @@
+model Source driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+model Target driver EMF {nsuri="sa"};
+
+// ::= assigns the equivalents of its value, so the value is analysed but its
+// type is not checked against the target, which belongs to another metamodel
+
+rule Class2B
+	transform s : Source!EClass
+	to b : Target!B {
+	b.feature1 ::= s.eSuperTypes.first();
+	b.feature1 ::= s.nme;
+}
+
+rule Package2Container
+	transform s : Source!EPackage
+	to c : Target!container {
+	c.objects ::= s.eClassifiers;
+}
+
+//![11:18-11:21] Property nme not found in type EClass

@@ -359,8 +359,12 @@ public class Analyser {
 			e.printStackTrace();
 		}
 
+		// The repair completes the code being typed at the cursor, but it can also break code
+		// that was complete, e.g. by ending an ETL guard with a semicolon on the blank line
+		// after it; the code is then completed as it is
 		IEolModule repairedModule = parseRepairedCompletionModule(fileUri, epsilonPosition);
-		if (repairedModule != null) {
+		if (repairedModule != null
+				&& repairedModule.getParseProblems().size() <= module.getParseProblems().size()) {
 			module = repairedModule;
 		}
 

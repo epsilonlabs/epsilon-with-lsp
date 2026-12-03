@@ -1,0 +1,9 @@
+// In a guard, completions offer the source parameter and self, but not the
+// targets, which are only created if the guard is satisfied
+
+rule Words
+	transform s : String
+	to t : Sequence {
+	guard : //@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, module, s, self, transTrace
+	var words = s.split(" ");
+}

@@ -12,6 +12,8 @@ import org.junit.runners.Suite.SuiteClasses;
 	CompletionExpectationParserTests.class,
 	EvlBuildTests.class,
 	EgxBuildTests.class,
+	EtlBuildTests.class,
+	EtlCompletionTests.class,
 })
 public class StaticAnalyserTestSuite {
 

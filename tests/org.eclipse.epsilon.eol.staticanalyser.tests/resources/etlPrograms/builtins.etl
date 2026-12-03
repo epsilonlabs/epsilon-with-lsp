@@ -1,0 +1,31 @@
+model Source driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+model Target driver EMF {nsuri="sa"};
+
+// The variables and operations that ETL adds to EOL are known: transTrace,
+// context and module, and equivalent() and equivalents(), which optionally
+// take the names of the rules whose targets to return
+
+pre {
+	var module : String = "mine";
+}
+
+rule Class2B
+	transform s : Source!EClass
+	to b : Target!B {
+	/*Native<org.eclipse.epsilon.etl.trace.TransformationTrace>*/transTrace;
+	/*Native<org.eclipse.epsilon.etl.execute.context.IEtlContext>*/context;
+	/*Native<org.eclipse.epsilon.etl.EtlModule>*/module;
+	/*Any*/s.ePackage.equivalent();
+	/*Any*/s.ePackage.equivalent("Package2Container");
+	/*Any*/s.eSuperTypes.equivalent();
+	/*Sequence<Any>*/s.equivalents("Class2B", "Package2Container");
+	b.feature1 = s.eSuperTypes.first().equivalent();
+}
+
+rule Package2Container
+	transform s : Source!EPackage
+	to c : Target!container {
+	c.objects = s.eClassifiers.equivalent();
+}
+
+//![9:1-9:20] Variable module has already been defined

@@ -1,0 +1,31 @@
+// Anywhere in the body of a rule, including blank lines, completions offer the
+// variables in scope there: the rule's parameters, self, the built-in variables,
+// and the variables declared above. The guard does not see the targets.
+
+rule Words
+	transform s : String
+	to t : Sequence {
+	guard : s.length() > 0
+//@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, module, s, self, t, transTrace
+	var words = s.split(" ");
+//@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, module, s, self, t, transTrace, words
+	var count = words.size();
+
+//@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, count, module, s, self, t, transTrace, words
+}
+
+rule Empty
+	transform s : String
+	to t : Sequence {
+//@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, module, s, self, t, transTrace
+}
+
+rule BlockGuard
+	transform s : String
+	to t : Sequence {
+	guard {
+//@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, module, s, self, transTrace
+		return true;
+	}
+//@ Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple, context, module, s, self, t, transTrace
+}

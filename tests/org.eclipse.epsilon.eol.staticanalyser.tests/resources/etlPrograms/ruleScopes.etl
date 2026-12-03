@@ -1,0 +1,47 @@
+model Source driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+model Target driver EMF {nsuri="sa"};
+
+// Each part of a rule only sees the variables it has at runtime: annotations
+// see none of the rule's variables, initializers only see the source element,
+// and the guard sees the source element but not the targets
+
+$lazy s.abstract
+rule Class2B
+	transform s : Source!EClass
+	to b : Target!B = new Target!B, c : Target!C = b, d : Target!D = self
+	extends Named2A {
+	guard : b.isDefined() and self.isDefined()
+	b.name = s.name;
+}
+
+rule Named2A
+	transform s : Source!ENamedElement
+	to a : Target!A = s.nme {
+}
+
+// $lazy is evaluated while ETL chooses its transformation strategy, before the
+// pre blocks run, so unlike the other annotations it cannot see their variables
+
+pre {
+	var copyAll = true;
+}
+
+$lazy not copyAll
+$greedy copyAll
+rule Package2Container
+	transform s : Source!EPackage
+	to c : Target!container {
+}
+
+$lazy /*Boolean*/module.getDeclaredTransformationRules().isEmpty()
+rule Attribute2C
+	transform s : Source!EAttribute
+	to c : Target!C {
+}
+
+//![8:6-8:7] Undefined variable or type s
+//![11:48-11:49] Undefined variable or type b
+//![11:66-11:70] Undefined variable or type self
+//![13:9-13:10] Undefined variable or type b
+//![19:21-19:24] Property nme not found in type ENamedElement
+//![29:10-29:17] Undefined variable or type copyAll

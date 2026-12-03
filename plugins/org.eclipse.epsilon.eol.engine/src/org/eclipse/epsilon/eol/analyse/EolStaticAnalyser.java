@@ -50,6 +50,8 @@ import org.eclipse.epsilon.eol.execute.context.Variable;
 import org.eclipse.epsilon.eol.dom.AbortStatement;
 import org.eclipse.epsilon.eol.dom.AbstractExecutableModuleElement;
 import org.eclipse.epsilon.eol.dom.AndOperatorExpression;
+import org.eclipse.epsilon.eol.dom.AnnotatableModuleElement;
+import org.eclipse.epsilon.eol.dom.Annotation;
 import org.eclipse.epsilon.eol.dom.AnnotationBlock;
 import org.eclipse.epsilon.eol.dom.AssignmentStatement;
 import org.eclipse.epsilon.eol.dom.BooleanLiteral;
@@ -405,6 +407,18 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 
 	@Override
 	public void visit(AnnotationBlock annotationBlock) {
+		for (Annotation annotation : annotationBlock.getAnnotations()) {
+			annotation.accept(this);
+		}
+	}
+
+	/**
+	 * Visits the annotations of an element, if it has any, in the current scope.
+	 */
+	protected void visitAnnotations(AnnotatableModuleElement element) {
+		if (element.getAnnotationBlock() != null) {
+			element.getAnnotationBlock().accept(this);
+		}
 	}
 
 	@Override
@@ -1100,7 +1114,30 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		for (Parameter parameter : operation.getFormalParameters()) {
 			visit(parameter, true);
 		}
+
+		// Pre-conditions (and any other annotations) see self and the parameters, while
+		// post-conditions are evaluated after the body, with its result in _result
+		List<Annotation> postConditions = new ArrayList<>();
+		if (operation.getAnnotationBlock() != null) {
+			for (Annotation annotation : operation.getAnnotationBlock().getAnnotations()) {
+				if ("post".equals(annotation.getName())) {
+					postConditions.add(annotation);
+				}
+				else {
+					annotation.accept(this);
+				}
+			}
+		}
+
 		operation.getBody().accept(this);
+
+		if (!postConditions.isEmpty()) {
+			EolType returnType = (EolType) operation.getData().get("returnType");
+			context.getFrameStack().put(new Variable("_result", returnType != null ? returnType : EolAnyType.Instance));
+			for (Annotation postCondition : postConditions) {
+				postCondition.accept(this);
+			}
+		}
 
 		if (getReturnFlag(operation) == false && returnTypeExpression != null)
 			markers.add(new ModuleMarker(returnTypeExpression,
@@ -1783,13 +1820,13 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 	public void visit(StatementBlock statementBlock) {
 
 		boolean topLevelScope = module != null && statementBlock == module.getMain();
+		Region blockRegion = getBlockRegion(statementBlock);
 
 		// Block-wide snapshot: captures the scope as seen on entry (e.g. for
 		// cursor positions that are inside the block but before the first
 		// statement, or between statements).
-		recordVisibleVariables(statementBlock, topLevelScope);
+		recordVisibleVariables(blockRegion, topLevelScope);
 
-		Region blockRegion = statementBlock.getRegion();
 		Position blockEnd = blockRegion != null ? blockRegion.getEnd() : null;
 
 		for (Statement statement : statementBlock.getStatements()) {
@@ -1811,6 +1848,15 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 			}
 		}
 
+	}
+
+	/**
+	 * Returns the region that completions take a statement block to cover: its own region,
+	 * unless a language knows better, e.g. for a block without braces of its own, which
+	 * has no region.
+	 */
+	protected Region getBlockRegion(StatementBlock statementBlock) {
+		return statementBlock.getRegion();
 	}
 
 	@Override
@@ -2491,7 +2537,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		return result;
 	}
 
-	private void setDeclaration(AbstractModuleElement element, ModuleElement declaration) {
+	protected void setDeclaration(AbstractModuleElement element, ModuleElement declaration) {
 		if (declaration != null) {
 			element.getData().put(DECLARATIONS, Collections.singletonList(declaration));
 		}

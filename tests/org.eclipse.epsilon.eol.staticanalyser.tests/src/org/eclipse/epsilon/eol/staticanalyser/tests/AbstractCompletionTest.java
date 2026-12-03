@@ -38,8 +38,8 @@ public abstract class AbstractCompletionTest extends AbstractBaseTest {
 	@Before
 	public void setUp() throws Exception {
 		programSource = new String(Files.readAllBytes(programFile.toPath()), StandardCharsets.UTF_8);
-		module = new EolModule();
-		staticAnalyser = new EolStaticAnalyser(createModelFactory());
+		module = createModule();
+		staticAnalyser = createStaticAnalyser();
 		module.parse(programSource, programFile);
 		if (module.getParseProblems().isEmpty()) {
 			staticAnalyser.validate(module);
@@ -89,14 +89,32 @@ public abstract class AbstractCompletionTest extends AbstractBaseTest {
 	private List<EolCompletion> getCompletions(CompletionExpectation expectation) throws Exception {
 		String repairedSource = repairCompletionSource(expectation);
 		if (!repairedSource.equals(programSource) || !module.getParseProblems().isEmpty()) {
-			EolModule repairedModule = new EolModule();
+			EolModule repairedModule = createModule();
 			repairedModule.parse(repairedSource, programFile);
-			EolStaticAnalyser repairedStaticAnalyser = new EolStaticAnalyser(createModelFactory());
-			repairedStaticAnalyser.validate(repairedModule);
-			return repairedStaticAnalyser.getCompletions(repairedModule, expectation.getPosition());
+			// As in the language server, a repair that leaves the program with more parse
+			// problems than it had is not used
+			EolModule completionModule = repairedModule.getParseProblems().size() <= module.getParseProblems().size()
+				? repairedModule : module;
+			EolStaticAnalyser completionStaticAnalyser = createStaticAnalyser();
+			completionStaticAnalyser.validate(completionModule);
+			return completionStaticAnalyser.getCompletions(completionModule, expectation.getPosition());
 		}
 
 		return staticAnalyser.getCompletions(module, expectation.getPosition());
+	}
+
+	/**
+	 * Creates a module for the language of the programs under test, EOL unless overridden.
+	 */
+	protected EolModule createModule() {
+		return new EolModule();
+	}
+
+	/**
+	 * Creates a static analyser for the language of the programs under test, EOL unless overridden.
+	 */
+	protected EolStaticAnalyser createStaticAnalyser() {
+		return new EolStaticAnalyser(createModelFactory());
 	}
 
 	private String repairCompletionSource(CompletionExpectation expectation) {

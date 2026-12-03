@@ -5,14 +5,17 @@ import java.util.Collections;
 import java.util.List;
 
 import org.eclipse.epsilon.common.module.IModule;
+import org.eclipse.epsilon.common.module.ModuleElement;
 import org.eclipse.epsilon.common.module.ModuleMarker;
 import org.eclipse.epsilon.common.module.ModuleMarker.Severity;
 import org.eclipse.epsilon.eol.analyse.EolStaticAnalyser;
 import org.eclipse.epsilon.eol.analyse.IModelFactory;
 import org.eclipse.epsilon.eol.dom.ExecutableBlock;
 import org.eclipse.epsilon.eol.dom.Expression;
+import org.eclipse.epsilon.eol.dom.NameExpression;
 import org.eclipse.epsilon.eol.types.EolPrimitiveType;
 import org.eclipse.epsilon.erl.IErlModule;
+import org.eclipse.epsilon.erl.dom.ExtensibleNamedRule;
 import org.eclipse.epsilon.erl.dom.IErlVisitor;
 import org.eclipse.epsilon.erl.dom.Post;
 import org.eclipse.epsilon.erl.dom.Pre;
@@ -43,6 +46,7 @@ public class ErlStaticAnalyser extends EolStaticAnalyser implements IErlVisitor 
 
 		preValidate(erlModule);
 		registerBuiltins(erlModule);
+		validateBeforePre(erlModule);
 
 		for (Pre pre : erlModule.getPre()) {
 			if (isDeclared(pre, erlModule.getDeclaredPre())) {
@@ -79,6 +83,14 @@ public class ErlStaticAnalyser extends EolStaticAnalyser implements IErlVisitor 
 	}
 
 	/**
+	 * Visits what the module evaluates before its pre blocks run, such as the $lazy
+	 * annotations of ETL rules, so that it sees the built-ins but not the variables that
+	 * the pre blocks declare. Called once per validation, after {@link #registerBuiltins}.
+	 */
+	protected void validateBeforePre(IErlModule module) {
+	}
+
+	/**
 	 * Visits the rules declared in the module, after its operations and before its post blocks.
 	 */
 	protected void validateRules(IErlModule module) {
@@ -86,12 +98,45 @@ public class ErlStaticAnalyser extends EolStaticAnalyser implements IErlVisitor 
 
 	@Override
 	public void visit(Pre pre) {
+		visitAnnotations(pre);
 		pre.getBody().accept(this);
 	}
 
 	@Override
 	public void visit(Post post) {
+		visitAnnotations(post);
 		post.getBody().accept(this);
+	}
+
+	/**
+	 * Links each name in the extends clause of a rule to the declaration of the rule it
+	 * names. Names that match no rule are left unresolved, as the module already reports
+	 * them as parse problems.
+	 */
+	protected void visitSuperRules(ExtensibleNamedRule rule, List<? extends ExtensibleNamedRule> rules) {
+		for (NameExpression superRuleName : getSuperRuleNames(rule)) {
+			for (ExtensibleNamedRule candidate : rules) {
+				if (candidate.getName().equals(superRuleName.getName())) {
+					setDeclaration(superRuleName, candidate.getNameExpression());
+					break;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Returns the names in the extends clause of a rule. A rule builds them as its children,
+	 * so they are its children that are names, other than its own name. Rules with other
+	 * children that can be names, e.g. expressions, must leave those out.
+	 */
+	protected List<NameExpression> getSuperRuleNames(ExtensibleNamedRule rule) {
+		List<NameExpression> names = new ArrayList<>();
+		for (ModuleElement child : rule.getChildren()) {
+			if (child instanceof NameExpression && child != rule.getNameExpression()) {
+				names.add((NameExpression) child);
+			}
+		}
+		return names;
 	}
 
 	/**

@@ -10,6 +10,7 @@
 package org.eclipse.epsilon.eol.types;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,6 +31,58 @@ public class EolUnionType extends EolType {
 
 	public EolUnionType(Collection<? extends EolType> types) {
 		containedTypes.addAll(types);
+	}
+
+	/**
+	 * Returns the type of values of any of the given types: their union, with the
+	 * types of nested unions in place of those unions and without repeated types.
+	 * It is the only type left if there is one, and Any if one of the types is Any,
+	 * as nothing is then known about the values, or if there are none.
+	 */
+	public static EolType of(Collection<? extends EolType> types) {
+		Set<EolType> members = new LinkedHashSet<>();
+		if (!addMembers(types, members) || members.isEmpty()) {
+			return EolAnyType.Instance;
+		}
+		return members.size() == 1 ? members.iterator().next() : new EolUnionType(members);
+	}
+
+	/**
+	 * @see #of(Collection)
+	 */
+	public static EolType of(EolType... types) {
+		return of(Arrays.asList(types));
+	}
+
+	/**
+	 * Adds the given types, or the types of those that are unions, to the members
+	 * of a union, and returns false if one of them is unknown.
+	 */
+	private static boolean addMembers(Collection<? extends EolType> types, Set<EolType> members) {
+		for (EolType type : types) {
+			if (type == null || EolAnyType.Instance.equals(type)) {
+				return false;
+			}
+			if (type instanceof EolUnionType) {
+				if (!addMembers(((EolUnionType) type).containedTypes, members)) {
+					return false;
+				}
+			}
+			else {
+				members.add(type);
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * A value of a union can be assigned to a type that each of its types can be
+	 * assigned to.
+	 */
+	@Override
+	public boolean isAssignableTo(EolType targetType) {
+		return EolAnyType.Instance.equals(targetType) || equals(targetType)
+			|| containedTypes.stream().allMatch(type -> type.isAssignableTo(targetType));
 	}
 
 	@Override

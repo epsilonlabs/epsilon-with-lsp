@@ -31,6 +31,11 @@ m.remove(1, "b");
 m.getOrDefault("a", 0);
 m.getOrDefault("a", "zero");
 
+// An argument of a supertype of the key or value type may be of that type, so storing it is a warning
+var real : Real;
+m.put("a", real);
+m.putAll(Map{"a" = real});
+
 //![6:2-6:11] Parameter Type Integer cannot be assigned to expected parameter type String
 //![7:2-7:15] Parameter Type String cannot be assigned to expected parameter type Integer
 //![8:2-8:13] Parameter Type Integer cannot be assigned to expected parameter type String
@@ -50,3 +55,5 @@ m.getOrDefault("a", "zero");
 //?[27:2-27:18] Parameter type String is unrelated to value type Integer, so it can never match
 //?[28:2-28:16] Parameter type Integer is unrelated to key type String, so it can never match
 //?[28:2-28:16] Parameter type String is unrelated to value type Integer, so it can never match
+//?[36:2-36:16] Parameter Type Real may not be assigned to expected parameter type Integer
+//?[37:2-37:25] Parameter Type Map<String, Real> may not be assigned to expected parameter type Map<String, Integer>

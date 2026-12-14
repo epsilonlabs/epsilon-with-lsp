@@ -118,6 +118,9 @@ public class EolMapType extends EolType {
 		if (EolAnyType.Instance.equals(targetType)) {
 			return true;
 		}
+		if (targetType instanceof EolUnionType) {
+			return ((EolUnionType) targetType).containedTypes.stream().anyMatch(this::isAssignableTo);
+		}
 		if (!(targetType instanceof EolMapType)) {
 			return false;
 		}

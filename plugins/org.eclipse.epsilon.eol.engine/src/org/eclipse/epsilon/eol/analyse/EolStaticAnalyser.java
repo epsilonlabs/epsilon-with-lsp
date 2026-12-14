@@ -455,19 +455,41 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 			}
 		}
 		setResolvedType(assignmentStatement, targetType);
+		checkAssignment(assignmentStatement, targetType, valueType);
+	}
 
+	/**
+	 * Reports an error if a value of the given type cannot be assigned to a target of the
+	 * given type, or a warning if it may not be (see {@link #mayBeAssignable}). Subclasses
+	 * can override it to compare other types, e.g. those of the elements of the value and
+	 * the target.
+	 */
+	protected void checkAssignment(AssignmentStatement assignmentStatement, EolType targetType, EolType valueType) {
 		if (targetType instanceof EolModelElementType && ((EolModelElementType) targetType).getMetaClass() != null)
 			targetType = new EolModelElementType(((EolModelElementType) targetType).getMetaClass());
 		if (valueType instanceof EolModelElementType && ((EolModelElementType) valueType).getMetaClass() != null)
 			valueType = new EolModelElementType(((EolModelElementType) valueType).getMetaClass());
 
 		if (!valueType.isAssignableTo(targetType)) {
-			if (targetType.isAssignableTo(valueType)) {
-				createTypeCompatibilityWarning(targetExpression, valueExpression);
+			if (mayBeAssignable(valueType, targetType)) {
+				createTypeCompatibilityWarning(assignmentStatement.getTargetExpression(),
+						assignmentStatement.getValueExpression());
 			} else {
-				createTypeCompatibilityError(targetExpression, valueExpression);
+				createTypeCompatibilityError(assignmentStatement.getTargetExpression(),
+						assignmentStatement.getValueExpression());
 			}
 		}
+	}
+
+	/**
+	 * Returns whether some values of a type that cannot be assigned to a target type may
+	 * still be: those of a subtype of the value's type, if the target type is one, or, if
+	 * the value's type is a union, those of the types in it that can be assigned to the
+	 * target type.
+	 */
+	protected boolean mayBeAssignable(EolType valueType, EolType targetType) {
+		return targetType.isAssignableTo(valueType) || valueType instanceof EolUnionType
+				&& ((EolUnionType) valueType).containedTypes.stream().anyMatch(type -> type.isAssignableTo(targetType));
 	}
 
 	@Override
@@ -499,7 +521,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				e.accept(this);
 				types.add(getResolvedType(e));
 			}
-			EolType contentType = types.size() == 1 ? types.iterator().next() : new EolUnionType(types);
+			EolType contentType = EolUnionType.of(types);
 			EolCollectionType collectionType =
 					(EolCollectionType) TypeExpression.getType(collectionLiteralExpression.getCollectionType());
 			collectionType.setContentType(contentType);
@@ -842,8 +864,8 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				keyTypes.add(getResolvedType(pair.getKey()));
 				valueTypes.add(getResolvedType(pair.getValue()));
 			}
-			EolType keyType = keyTypes.size() == 1 ? keyTypes.iterator().next() : new EolUnionType(keyTypes);
-			EolType valueType = valueTypes.size() == 1 ? valueTypes.iterator().next() : new EolUnionType(valueTypes);
+			EolType keyType = EolUnionType.of(keyTypes);
+			EolType valueType = EolUnionType.of(valueTypes);
 			setResolvedType(mapLiteralExpression, new EolMapType(keyType, valueType));
 		}
 		else {
@@ -1049,7 +1071,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 							setResolvedType(propertyNameExpression, propertyType);
 							EolType valueType = getResolvedType(eoe.getSecondOperand());
 							if (!valueType.isAssignableTo(propertyType)) {
-								if (propertyType.isAssignableTo(valueType)) {
+								if (mayBeAssignable(valueType, propertyType)) {
 									createTypeCompatibilityWarning(propertyNameExpression, eoe.getSecondOperand());
 								} else {
 									createTypeCompatibilityError(propertyNameExpression, eoe.getSecondOperand());
@@ -1200,7 +1222,9 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		temp = new ArrayList<IStaticOperation>();
 		for (IStaticOperation op : resolvedOperations) {
 			EolType opContextType = op.getContextType();
-			if (contextType.isAssignableTo(opContextType) || opContextType.isAssignableTo(contextType)) {
+			// Operations that may apply to some of the target's values are kept, and the
+			// types that they do not apply to are reported below
+			if (contextType.isAssignableTo(opContextType) || mayBeAssignable(contextType, opContextType)) {
 				temp.add(op);
 			}
 		}
@@ -1253,7 +1277,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				for (int i = 0; i < fixedCount && i < provParamTypes.size(); i++) {
 					EolType provParamType = provParamTypes.get(i);
 					EolType reqParamType = reqParamTypes.get(i);
-					if (!provParamType.isAssignableTo(reqParamType) && !reqParamType.isAssignableTo(provParamType)) {
+					if (!provParamType.isAssignableTo(reqParamType) && !mayBeAssignable(provParamType, reqParamType)) {
 						compatible = false;
 						break;
 					}
@@ -1262,7 +1286,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				if (compatible) {
 					for (int i = fixedCount; i < provParamTypes.size(); i++) {
 						EolType provParamType = provParamTypes.get(i);
-						if (!provParamType.isAssignableTo(varArgType) && !varArgType.isAssignableTo(provParamType)) {
+						if (!provParamType.isAssignableTo(varArgType) && !mayBeAssignable(provParamType, varArgType)) {
 							compatible = false;
 							break;
 						}
@@ -1273,7 +1297,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				for (EolType reqParamType : reqParamTypes) {
 					EolType provParamType = provParamTypes.get(index);
 					index++;
-					if (!provParamType.isAssignableTo(reqParamType) && !reqParamType.isAssignableTo(provParamType)) {
+					if (!provParamType.isAssignableTo(reqParamType) && !mayBeAssignable(provParamType, reqParamType)) {
 						compatible = false;
 						break;
 					}
@@ -1334,13 +1358,9 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		// Process resolved operations
 		Set<EolType> returnTypes = new HashSet<EolType>();
 		for (IStaticOperation op : resolvedOperations) {
-			returnTypes.add(op.getReturnType(contextType, provParamTypes));
+			returnTypes.add(getReturnType(op, operationCallExpression, contextType, provParamTypes));
 		}
-		if (returnTypes.size() == 1) {
-			setResolvedType(operationCallExpression, (EolType) returnTypes.toArray()[0]);
-		} else {
-			setResolvedType(operationCallExpression, new EolUnionType(returnTypes));
-		}
+		setResolvedType(operationCallExpression, EolUnionType.of(returnTypes));
 
 		// Check for warning related to context subtypes
 		Set<EolType> resolvedOperationContextTypes = new HashSet<EolType>();
@@ -1373,6 +1393,31 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				Severity.Warning));
 			}
 		}
+	}
+
+	/**
+	 * Returns the type of a call to one of the operations that it resolves to. Subclasses can
+	 * override it for operations whose type depends on more than the types of the call's target
+	 * and arguments, e.g. on the values of literal arguments.
+	 */
+	protected EolType getReturnType(IStaticOperation operation, OperationCallExpression operationCallExpression,
+			EolType contextType, List<EolType> parameterTypes) {
+		return operation.getReturnType(contextType, parameterTypes);
+	}
+
+	/**
+	 * Returns the operations that a call, which has been visited, resolves to: none if it
+	 * resolves to no operation, and several if which one it calls depends on runtime types.
+	 */
+	protected List<IStaticOperation> getResolvedOperations(OperationCallExpression operationCallExpression) {
+		Object resolvedOperations = operationCallExpression.getData().get(RESOLVED_OPERATIONS);
+		List<IStaticOperation> operations = new ArrayList<>();
+		if (resolvedOperations instanceof List<?>) {
+			for (Object resolvedOperation : (List<?>) resolvedOperations) {
+				operations.add((IStaticOperation) resolvedOperation);
+			}
+		}
+		return operations;
 	}
 
 	private IStaticOperation findExactUserOperation(List<IStaticOperation> operations, EolType contextType,
@@ -1607,7 +1652,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 				}
 				propertyTypes.add(propertyType);
 			}
-			return propertyTypes.size() == 1 ? propertyTypes.iterator().next() : new EolUnionType(propertyTypes);
+			return EolUnionType.of(propertyTypes);
 		}
 
 		EolType directPropertyType = getDirectPropertyType(targetType, propertyName, nameExpression);
@@ -1788,7 +1833,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		EolType providedReturnType = getResolvedType(returnedExpression);
 
 		if (!providedReturnType.isAssignableTo(requiredReturnType)) {
-			if (requiredReturnType.isAssignableTo(providedReturnType))
+			if (mayBeAssignable(providedReturnType, requiredReturnType))
 				markers.add(new ModuleMarker(returnStatement, "Return type might be " + providedReturnType
 						+ " instead of " + requiredReturnType, Severity.Warning));
 			else
@@ -1904,7 +1949,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		secondOperand.accept(this);
 		Expression thirdOperand = ternaryExpression.getThirdOperand();
 		thirdOperand.accept(this);
-		setResolvedType(ternaryExpression, new EolUnionType(getResolvedType(secondOperand), getResolvedType(thirdOperand)));
+		setResolvedType(ternaryExpression, EolUnionType.of(getResolvedType(secondOperand), getResolvedType(thirdOperand)));
 	}
 
 	@Override

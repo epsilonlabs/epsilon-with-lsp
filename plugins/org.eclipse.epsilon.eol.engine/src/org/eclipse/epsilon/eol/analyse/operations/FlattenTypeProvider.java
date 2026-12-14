@@ -22,7 +22,7 @@ public class FlattenTypeProvider implements IOperationTypeProvider {
 			if (containsCollectionType(contentType)) {
 				Set<EolType> types = new LinkedHashSet<>();
 				collectFlattenedTypes(contentType, types);
-				EolType flattenedType = types.size() == 1 ? types.iterator().next() : new EolUnionType(types);
+				EolType flattenedType = EolUnionType.of(types);
 				return new EolCollectionType("Sequence", flattenedType);
 			}
 		}

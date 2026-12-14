@@ -1,0 +1,22 @@
+model Tool driver EMF {nsuri="http://www.eclipse.org/gmf/2005/ToolDefinition"};
+model Target driver EMF {nsuri="sa"};
+
+// A greedy rule transforms the objects of the subtypes of its source type, so
+// Item2B may transform a menu that is also a predefined item, a PredefinedMenu.
+// Item2C only transforms objects that are just predefined items, not menus.
+
+@greedy
+rule Item2B
+	transform s : Tool!PredefinedItem
+	to b : Target!B {
+}
+
+rule Item2C
+	transform s : Tool!PredefinedItem
+	to c : Target!C {
+}
+
+post {
+	var menu : Tool!Menu;
+	/*Target!B*/menu.equivalent();
+}

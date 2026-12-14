@@ -49,6 +49,10 @@ anything.includes("a");
 strings.includes(anything.first());
 tasks.includes("a");
 
+// An argument of a supertype of the contained type may be of the contained type, so storing it is a warning
+ints.add(reals.first());
+ints.addAll(reals);
+
 //![10:5-10:13] Parameter Type String cannot be assigned to expected parameter type Integer
 //![12:5-12:16] Parameter Type String cannot be assigned to expected parameter type Integer
 //![13:5-13:16] Parameter Type String cannot be assigned to expected parameter type Integer
@@ -74,3 +78,5 @@ tasks.includes("a");
 //?[41:5-41:26] Parameter content type String is unrelated to contained type Integer, so it can never match
 //?[42:7-42:18] Parameter type String is unrelated to contained type Integer, so it can never match
 //?[43:7-43:19] Parameter type String is unrelated to contained type Integer, so it can never match
+//?[53:5-53:23] Parameter Type Real may not be assigned to expected parameter type Integer
+//?[54:5-54:18] Parameter Type Sequence<Real> may not be assigned to expected parameter type Collection<Integer>

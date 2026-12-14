@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.eclipse.epsilon.common.module.Comment;
 import org.eclipse.epsilon.common.module.ModuleElement;
 import org.eclipse.epsilon.common.module.ModuleMarker;
 import org.eclipse.epsilon.common.module.ModuleMarker.Severity;
@@ -249,11 +250,15 @@ public abstract class AbstractStaticAnalysisTest extends AbstractBaseTest {
 		List<String> results = new ArrayList<String>();
 
 		for (ModuleElement element : elements) {
-			// Multiline comments (/* */) are used to capture the 
-			// expected type of expressions
-			if (!element.getComments().isEmpty() && element.getComments().get(0).isMultiline()) {
-				
-				String commentTypeString = element.getComments().get(0).toString();
+			// Multiline comments (/* */) are used to capture the expected type of
+			// expressions. Each comment belongs to the element that follows it, so the
+			// expectation is the last comment of its element, after e.g. the // comments
+			// on the lines above it.
+			List<Comment> comments = element.getComments();
+			Comment expectation = comments.isEmpty() ? null : comments.get(comments.size() - 1);
+			if (expectation != null && expectation.isMultiline()) {
+
+				String commentTypeString = expectation.toString();
 				
 				String elementTypeString = "";
 				if (null != getResolvedType(element)) {

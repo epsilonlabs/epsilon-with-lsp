@@ -258,6 +258,9 @@ public class EolCollectionType extends EolType {
 		if (EolAnyType.Instance.equals(targetType)) {
 			return true;
 		}
+		if (targetType instanceof EolUnionType) {
+			return ((EolUnionType) targetType).containedTypes.stream().anyMatch(this::isAssignableTo);
+		}
 		if (targetType instanceof EolNativeType) {
 			Class<?> targetClass = targetType.getClazz();
 			return targetClass != null && getClazz() != null && targetClass.isAssignableFrom(getClazz());

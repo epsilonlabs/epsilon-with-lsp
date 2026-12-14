@@ -1,0 +1,17 @@
+model Source driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+model Target driver EMF {nsuri="sa"};
+
+// Completions on an equivalent offer the features of the targets of the rules
+// that transform its source
+
+rule Class2B
+	transform s : Source!EClass
+	to b : Target!B {
+	s.ePackage.equivalent().obj/*@ objects */;
+	s.eSuperTypes.equivalent().first().nam/*@ name */;
+}
+
+rule Package2Container
+	transform s : Source!EPackage
+	to c : Target!container {
+}

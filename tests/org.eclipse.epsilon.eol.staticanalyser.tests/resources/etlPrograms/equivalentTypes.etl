@@ -1,0 +1,101 @@
+model Source driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+model Target driver EMF {nsuri="sa"};
+
+// equivalent() and equivalents() are typed by the targets of the rules that may
+// transform the object they are called on, even before the rules are visited:
+// equivalent() returns the first target of one of them, and equivalents() all of
+// their targets. On a collection, equivalent() returns the targets of all of its
+// elements, and equivalents() the targets of each of them.
+//
+// A classifier may be transformed by Class2B or DataType2C, unless the call names
+// the rules to use. Attributes are transformed by Feature2D and Attribute2B, into
+// a D or a B, which can both be assigned to an A. Lazy rules transform the objects
+// whose equivalents are asked for, and no rule transforms annotations.
+//
+// A multi-valued feature can be assigned equivalents that can be assigned to its
+// elements, whichever kinds of collection the two are, and may not be assigned
+// equivalents of which only some types can be.
+
+pre {
+	var classifier : Source!EClassifier;
+	/*Target!B|Target!C*/classifier.equivalent();
+}
+
+rule Class2B
+	transform s : Source!EClass
+	to b : Target!B, c : Target!C {
+	/*Target!B*/s.equivalent();
+	/*Sequence<Target!B|Target!C>*/s.equivalents();
+	/*String*/s.equivalent().name;
+
+	/*Sequence<Target!B|Target!C>*/s.eSuperTypes.equivalent();
+	/*Sequence<Sequence<Target!B|Target!C>>*/s.eSuperTypes.equivalents();
+	/*Sequence<Target!B|Target!C|Target!container>*/Sequence{s, s.ePackage}.equivalent();
+
+	/*Target!B|Target!C*/s.eStructuralFeatures.first().eType.equivalent();
+	/*Target!C*/s.eStructuralFeatures.first().eType.equivalent("DataType2C");
+	var ruleName = "DataType2C";
+	/*Target!B|Target!C*/s.eStructuralFeatures.first().eType.equivalent(ruleName);
+
+	/*Target!D|Target!B*/s.eAttributes.first().equivalent();
+	/*Target!D*/s.eReferences.first().equivalent();
+	/*Target!C*/s.eOperations.first().equivalent();
+	/*Any*/s.eAnnotations.first().equivalent();
+
+	b.feature1 = s.eStructuralFeatures.first().eType.equivalent();
+	b.feature1 = s.eAttributes.first().equivalent();
+	b.feature1 = s.ePackage.equivalent();
+	b.feature1 = s.eSuperTypes.equivalent();
+}
+
+rule DataType2C
+	transform s : Source!EDataType
+	to c : Target!C {
+}
+
+// Abstract rules transform nothing
+@abstract
+rule Class2Container
+	transform s : Source!EClass
+	to c : Target!container {
+}
+
+// A rule that is not greedy only transforms objects of its source type, and not
+// of its subtypes: no object is only an ENamedElement, which is abstract
+rule Named2D
+	transform s : Source!ENamedElement
+	to d : Target!D {
+}
+
+// $greedy is evaluated at runtime, so the rule may be greedy and transform
+// attributes and references
+$greedy true
+rule Feature2D
+	transform s : Source!EStructuralFeature
+	to d : Target!D {
+}
+
+rule Attribute2B
+	transform s : Source!EAttribute
+	to b : Target!B {
+}
+
+@lazy
+rule Operation2C
+	transform s : Source!EOperation
+	to c : Target!C {
+}
+
+rule Package2Container
+	transform s : Source!EPackage
+	to c : Target!container {
+	c.objects = s.eClassifiers.equivalent();
+	c.objects = s.eClassifiers.first().equivalents();
+	c.objects = s.eSubpackages.equivalent();
+	c.objects = Sequence{s, s.eClassifiers.first()}.equivalent();
+}
+
+//![47:14-47:37] Target!container cannot be assigned to A
+//![48:14-48:40] Sequence<Target!B|Target!C> cannot be assigned to A
+//![94:13-94:40] Sequence<Target!container> cannot be assigned to OrderedSet<A>
+//?[95:13-95:61] Sequence<Target!B|Target!C|Target!container> may not be assigned to OrderedSet<A>

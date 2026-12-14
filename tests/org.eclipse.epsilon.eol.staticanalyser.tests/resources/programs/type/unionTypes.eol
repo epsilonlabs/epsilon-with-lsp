@@ -1,0 +1,73 @@
+model M driver EMF {nsuri="http://www.eclipse.org/emf/2002/Ecore"};
+
+// A union type, e.g. of a ternary expression whose operands have different
+// types, can be assigned to a type that each of its types can be assigned to.
+// It may not be assigned to a type that only some of its types can be assigned
+// to, or that can be assigned to one of its types, and cannot be assigned to any
+// other type. Likewise, an operation can be called on, or with, a union if it
+// can be on or with one of its types, with a warning for the other types, and
+// operations such as add and put, which store their arguments in a collection
+// or map, check a union argument as assignments do.
+// A union leaves out repeated types and the types of nested unions, and is Any
+// if one of its types is Any.
+
+var cls : EClass;
+var pkg : EPackage;
+var classifier : EClassifier;
+var unknown;
+
+/*EClass|EPackage*/true ? cls else pkg;
+var named : ENamedElement = true ? cls else pkg;
+var classifierOrPackage : EClassifier = true ? cls else pkg;
+var c : EClass = true ? cls else classifier;
+var p : EPackage = true ? cls else classifier;
+new EReference(eType = (true ? cls else pkg));
+
+/*String*/(true ? cls else pkg).describe();
+takesClassifier(true ? cls else pkg);
+
+/*Integer*/true ? 1 else 2;
+var i : Integer = true ? 1 else 2;
+var ints : Sequence<Integer> = Sequence{true ? 1 else 2};
+/*Integer|Real*/true ? 1 else (false ? 2.5 else 3);
+var number : Real = true ? 1 else (false ? 2.5 else 3);
+
+var sequence : Sequence<Integer> = true ? Sequence{1} else 2;
+var map : Map<String, Integer> = true ? Map{"a" = 1} else 2;
+
+ints.add(true ? 1 else "a");
+ints.add(true ? "a" else 2.5);
+ints.add(true ? "a" else false);
+ints.addAll(Sequence{1, "a"});
+map.putAll(Map{"a" = 1, "b" = "c"});
+map.putAll(Map{"a" = "b", 1 = "c"});
+
+/*Any*/true ? 1 else unknown;
+/*Sequence<Any>*/Sequence{1, unknown};
+
+operation EClassifier describe() : String {
+	return self.name;
+}
+
+operation takesClassifier(classifier : EClassifier) {
+}
+
+operation classOrPackage(cls : EClass, pkg : EPackage) : EClassifier {
+	return true ? cls else pkg;
+}
+
+//?[21:40-21:59] EClass|EPackage may not be assigned to EClassifier
+//?[22:17-22:43] EClass|EClassifier may not be assigned to EClass
+//![23:19-23:45] EClass|EClassifier cannot be assigned to EPackage
+//?[24:23-24:44] EClass|EPackage may not be assigned to EClassifier
+//?[26:10-26:43] Operation describe is undefined for type EPackage
+//?[27:16-27:35] Parameter 1 of operation takesClassifier is undefined for type EPackage
+//?[35:35-35:60] Sequence<Integer>|Integer may not be assigned to Sequence<Integer>
+//?[36:33-36:59] Map<String, Integer>|Integer may not be assigned to Map<String, Integer>
+//?[38:5-38:27] Parameter Type Integer|String may not be assigned to expected parameter type Integer
+//?[39:5-39:29] Parameter Type String|Real may not be assigned to expected parameter type Integer
+//![40:5-40:31] Parameter Type String|Boolean cannot be assigned to expected parameter type Integer
+//?[41:5-41:29] Parameter Type Sequence<Integer|String> may not be assigned to expected parameter type Collection<Integer>
+//?[42:4-42:35] Parameter Type Map<String, Integer|String> may not be assigned to expected parameter type Map<String, Integer>
+//![43:4-43:35] Parameter Type Map<String|Integer, String> cannot be assigned to expected parameter type Map<String, Integer>
+//?[56:1-56:28] Return type might be EClass|EPackage instead of EClassifier

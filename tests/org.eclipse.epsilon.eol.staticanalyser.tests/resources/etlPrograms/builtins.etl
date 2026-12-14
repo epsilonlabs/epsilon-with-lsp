@@ -15,10 +15,10 @@ rule Class2B
 	/*Native<org.eclipse.epsilon.etl.trace.TransformationTrace>*/transTrace;
 	/*Native<org.eclipse.epsilon.etl.execute.context.IEtlContext>*/context;
 	/*Native<org.eclipse.epsilon.etl.EtlModule>*/module;
-	/*Any*/s.ePackage.equivalent();
-	/*Any*/s.ePackage.equivalent("Package2Container");
-	/*Any*/s.eSuperTypes.equivalent();
-	/*Sequence<Any>*/s.equivalents("Class2B", "Package2Container");
+	/*Target!container*/s.ePackage.equivalent();
+	/*Target!container*/s.ePackage.equivalent("Package2Container");
+	/*Sequence<Target!B>*/s.eSuperTypes.equivalent();
+	/*Sequence<Target!B>*/s.equivalents("Class2B", "Package2Container");
 	b.feature1 = s.eSuperTypes.first().equivalent();
 }
 

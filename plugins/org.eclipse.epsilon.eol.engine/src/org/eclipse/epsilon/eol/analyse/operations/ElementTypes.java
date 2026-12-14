@@ -34,7 +34,7 @@ final class ElementTypes {
 			for (EolType containedType : ((EolUnionType) type).containedTypes) {
 				elementTypes.add(of(containedType));
 			}
-			return elementTypes.size() == 1 ? elementTypes.iterator().next() : new EolUnionType(elementTypes);
+			return EolUnionType.of(elementTypes);
 		}
 		Class<?> clazz = type.getClazz();
 		if (clazz != null && (clazz.isArray() || Iterable.class.isAssignableFrom(clazz))) {

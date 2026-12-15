@@ -6,7 +6,6 @@
       <editor
             class="org.eclipse.epsilon.ecl.dt.editor.EclEditor"
             contributorClass="org.eclipse.ui.texteditor.BasicTextEditorActionContributor"
-            default="true"
             extensions="ecl"
             icon="icons/ecl.gif"
             id="org.eclipse.epsilon.ecl.dt.editor.EclEditor"

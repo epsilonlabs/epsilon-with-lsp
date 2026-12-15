@@ -3,6 +3,9 @@
 <plugin>
    <extension
          point="org.eclipse.core.contenttype.contentTypes">
+      <!-- Each language's dt plug-in (e.g. org.eclipse.epsilon.evl.dt)
+           contributes the icon of its content type(s) through the
+           org.eclipse.ui.genericeditor.icons extension point -->
       <content-type
             base-type="org.eclipse.core.runtime.text"
             file-extensions="eol"
@@ -87,53 +90,6 @@
             contentTypeId="org.eclipse.epsilon.lsp.contentType.eol"
             editorId="org.eclipse.ui.genericeditor.GenericEditor">
       </editorContentTypeBinding>
-   </extension>
-   <extension
-         point="org.eclipse.ui.genericeditor.icons">
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.eol"
-            icon="icons/eol.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.evl"
-            icon="icons/evl.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.egl"
-            icon="icons/egl.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.egx"
-            icon="icons/egx.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.etl"
-            icon="icons/etl.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.ecl"
-            icon="icons/ecl.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.eml"
-            icon="icons/eml.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.flock"
-            icon="icons/flock.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.pinset"
-            icon="icons/pinset.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.epl"
-            icon="icons/epl.png">
-      </icon>
-      <icon
-            contentType="org.eclipse.epsilon.lsp.contentType.emg"
-            icon="icons/emg.png">
-      </icon>
    </extension>
    <extension
          point="org.eclipse.lsp4e.languageServer">

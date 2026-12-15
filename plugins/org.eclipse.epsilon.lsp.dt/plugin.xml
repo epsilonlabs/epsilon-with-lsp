@@ -294,8 +294,52 @@
    </extension>
    <extension
          point="org.eclipse.tm4e.languageconfiguration.languageConfigurations">
+      <!-- One entry per content type, although they all extend the EOL one:
+           TM4E enables the Toggle Line Comment and Add/Remove Block Comment
+           commands only for files whose own content type has a language
+           configuration (it ignores base content types there) -->
       <languageConfiguration
             contentTypeId="org.eclipse.epsilon.lsp.contentType.eol"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.evl"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.egl"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.egx"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.etl"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.ecl"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.eml"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.flock"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.pinset"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.epl"
+            path="language-configurations/eol.json">
+      </languageConfiguration>
+      <languageConfiguration
+            contentTypeId="org.eclipse.epsilon.lsp.contentType.emg"
             path="language-configurations/eol.json">
       </languageConfiguration>
    </extension>

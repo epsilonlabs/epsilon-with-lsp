@@ -15,6 +15,15 @@
       </editor>
    </extension>
    <extension
+         point="org.eclipse.ui.genericeditor.icons">
+      <!-- Icon of EML files in the LSP editor; the content type is
+           declared in org.eclipse.epsilon.lsp.dt -->
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.eml"
+            icon="icons/eml.png">
+      </icon>
+   </extension>
+   <extension
          point="org.eclipse.debug.ui.launchConfigurationTabGroups">
       <launchConfigurationTabGroup
             class="org.eclipse.epsilon.eml.dt.launching.EmlLaunchConfigurationTabGroup"

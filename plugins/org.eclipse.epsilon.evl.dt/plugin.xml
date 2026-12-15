@@ -12,6 +12,15 @@
             name="Epsilon Validation Language Editor"/>
    </extension>
    <extension
+         point="org.eclipse.ui.genericeditor.icons">
+      <!-- Icon of EVL files in the LSP editor; the content type is
+           declared in org.eclipse.epsilon.lsp.dt -->
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.evl"
+            icon="icons/evl.png">
+      </icon>
+   </extension>
+   <extension
          point="org.eclipse.debug.ui.launchConfigurationTypeImages">
       <launchConfigurationTypeImage
             configTypeID="org.epsilon.evl.eclipse.dt.launching.EvlLaunchConfigurationDelegate"

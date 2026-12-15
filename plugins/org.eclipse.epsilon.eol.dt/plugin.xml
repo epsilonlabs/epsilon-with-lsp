@@ -58,6 +58,15 @@
             name="Epsilon Object Language Editor"/>
    </extension>
    <extension
+         point="org.eclipse.ui.genericeditor.icons">
+      <!-- Icon of EOL files in the LSP editor; the content type is
+           declared in org.eclipse.epsilon.lsp.dt -->
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.eol"
+            icon="icons/eol.png">
+      </icon>
+   </extension>
+   <extension
          point="org.eclipse.ui.newWizards">
       <wizard
             category="org.eclipse.epsilon.dt"

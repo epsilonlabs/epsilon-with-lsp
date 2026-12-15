@@ -65,6 +65,19 @@
             name="Epsilon Generation Executor Editor"/>
    </extension>
    <extension
+         point="org.eclipse.ui.genericeditor.icons">
+      <!-- Icons of EGL and EGX files in the LSP editor; the content types
+           are declared in org.eclipse.epsilon.lsp.dt -->
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.egl"
+            icon="icons/egl.png">
+      </icon>
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.egx"
+            icon="icons/egx.png">
+      </icon>
+   </extension>
+   <extension
          point="org.eclipse.ui.newWizards">
       <wizard
             category="org.eclipse.epsilon.dt"

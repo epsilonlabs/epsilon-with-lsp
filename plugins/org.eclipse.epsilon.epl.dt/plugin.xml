@@ -12,6 +12,15 @@
             name="Epsilon Pattern Language Editor"/>
    </extension>
    <extension
+         point="org.eclipse.ui.genericeditor.icons">
+      <!-- Icon of EPL files in the LSP editor; the content type is
+           declared in org.eclipse.epsilon.lsp.dt -->
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.epl"
+            icon="icons/epl.png">
+      </icon>
+   </extension>
+   <extension
          point="org.eclipse.debug.ui.launchConfigurationTypeImages">
       <launchConfigurationTypeImage
             configTypeID="org.epsilon.epl.eclipse.dt.launching.EplLaunchConfigurationDelegate"

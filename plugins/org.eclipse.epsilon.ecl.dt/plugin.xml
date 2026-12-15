@@ -12,6 +12,15 @@
             name="Epsilon Comparison Language Editor"/>
    </extension>
    <extension
+         point="org.eclipse.ui.genericeditor.icons">
+      <!-- Icon of ECL files in the LSP editor; the content type is
+           declared in org.eclipse.epsilon.lsp.dt -->
+      <icon
+            contentType="org.eclipse.epsilon.lsp.contentType.ecl"
+            icon="icons/ecl.png">
+      </icon>
+   </extension>
+   <extension
          point="org.eclipse.debug.ui.launchConfigurationTypeImages">
       <launchConfigurationTypeImage
             configTypeID="org.epsilon.ecl.eclipse.dt.launching.EclLaunchConfigurationDelegate"

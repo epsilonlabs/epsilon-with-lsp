@@ -2539,7 +2539,9 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		}
 
 		Map<String, EolCompletion> completions = new LinkedHashMap<String, EolCompletion>();
-		if (best != null) {
+		// Variables and operations cannot be qualified with a model or package name, as in M!A or p::A
+		boolean qualifiedName = typeCompletion.modelName != null || typeCompletion.hasPackageQualifier();
+		if (best != null && !qualifiedName) {
 			for (Map.Entry<String, Variable> entry : best.variables.entrySet()) {
 				String name = entry.getKey();
 				Variable variable = entry.getValue();
@@ -2551,7 +2553,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		}
 
 		addTypeCompletions(completions, typeCompletion);
-		if (typeCompletion.modelName == null && !typeCompletion.hasPackageQualifier()) {
+		if (!qualifiedName) {
 			addOperationCompletions(completions, EolNoType.Instance, typeCompletion.prefix);
 		}
 

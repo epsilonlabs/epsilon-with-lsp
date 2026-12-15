@@ -1,0 +1,15 @@
+// Variables and operations cannot be qualified with a model or package name, so they are not proposed after M! or p::
+model M driver EMF {nsuri="sa"};
+
+var colour = M!Colour#RED;
+var size : M!Size;
+
+M!/*@A, B, C, Colour, D, Size, container*/
+var c = M!C/*@C, Colour*/;
+sa::/*@A, B, C, Colour, D, Size, container*/
+M!sa::S/*@Size*/;
+
+operation describe(element : M!A) {
+	var name = element.toString();
+	M!/*@A, B, C, Colour, D, Size, container*/
+}

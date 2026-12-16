@@ -5,3 +5,8 @@ var a : Ecore!EClas/*@EClass, EClassifier*/
 var b : Ecore!/*@EAnnotation, EAttribute, EClass, EClassifier, EDataType, EEnum, EEnumLiteral, EFactory, EGenericType, EModelElement, ENamedElement, EObject, EOperation, EPackage, EParameter, EReference, EStringToStringMapEntry, EStructuralFeature, ETypeParameter, ETypedElement*/
 
 var c:Ecor/*@Ecore!*/
+
+// Model names start qualified type names, so they are proposed wherever unqualified type names are
+Ecor/*@Ecore!*/
+var d = Ecor/*@Ecore!*/
+var e : /*@Any, Bag, Boolean, Collection, ConcurrentBag, ConcurrentMap, ConcurrentSet, EAnnotation, EAttribute, EClass, EClassifier, EDataType, EEnum, EEnumLiteral, EFactory, EGenericType, EModelElement, ENamedElement, EObject, EOperation, EPackage, EParameter, EReference, EStringToStringMapEntry, EStructuralFeature, ETypeParameter, ETypedElement, Ecore!, Integer, List, Map, Native, None, Nothing, OrderedSet, Real, Sequence, Set, String, Tuple*/

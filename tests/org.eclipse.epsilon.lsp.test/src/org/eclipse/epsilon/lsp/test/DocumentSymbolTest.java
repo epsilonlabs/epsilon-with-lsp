@@ -20,6 +20,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -27,17 +28,13 @@ import java.util.stream.Collectors;
 import org.eclipse.epsilon.lsp.MapEntryRegistry;
 import org.eclipse.epsilon.lsp.EpsilonLanguageServer;
 import org.eclipse.epsilon.lsp.EpsilonSymbolDetails;
-import org.eclipse.epsilon.lsp.EpsilonWorkspaceService;
-import org.eclipse.lsp4e.outline.SymbolsModel;
-import org.eclipse.lsp4e.outline.SymbolsModel.DocumentSymbolWithURI;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.DocumentSymbolParams;
-import org.eclipse.lsp4j.ExecuteCommandParams;
 import org.eclipse.lsp4j.InitializeParams;
-import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.Position;
+import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.SymbolInformation;
 import org.eclipse.lsp4j.SymbolKind;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
@@ -79,8 +76,6 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 	public void advertisesDocumentSymbolSupport() {
 		assertEquals(Boolean.TRUE,
 			initializeResult.getCapabilities().getDocumentSymbolProvider().getLeft());
-		assertEquals(List.of(EpsilonWorkspaceService.OPEN_DOCUMENT_SYMBOL_COMMAND),
-			initializeResult.getCapabilities().getExecuteCommandProvider().getCommands());
 	}
 
 	@Test
@@ -112,8 +107,9 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		DocumentSymbol libraryImport = symbols.get(0);
 		assertNotNull(libraryImport.getChildren());
 		assertEquals(List.of("importedOnly"), names(libraryImport.getChildren()));
-		assertEquals(libraryImport.getRange(), libraryImport.getChildren().get(0).getRange());
-		assertEquals(libraryImport.getSelectionRange(), libraryImport.getChildren().get(0).getSelectionRange());
+		Position pathEnd = libraryImport.getSelectionRange().getEnd();
+		assertEquals(new Range(pathEnd, pathEnd), libraryImport.getChildren().get(0).getRange());
+		assertEquals(new Range(pathEnd, pathEnd), libraryImport.getChildren().get(0).getSelectionRange());
 
 		didChange(document.toFile(), 2, "operation changed() {\n}\n");
 		symbols = documentSymbols(uri);
@@ -127,7 +123,6 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 	}
 
 	@Test
-	@SuppressWarnings("restriction")
 	public void importedOutlinesAreRecursive() throws Exception {
 		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
 		Files.writeString(directory.resolve("leaf.eol"), "operation leaf() {}", StandardCharsets.UTF_8);
@@ -143,20 +138,29 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		assertEquals(List.of("leaf.eol", "middle"), names(libraryImport.getChildren()));
 		DocumentSymbol leafImport = libraryImport.getChildren().get(0);
 		assertEquals(List.of("leaf"), names(leafImport.getChildren()));
-		assertEquals(libraryImport.getRange(), leafImport.getRange());
-		assertEquals(libraryImport.getRange(), leafImport.getChildren().get(0).getRange());
+		Range path = libraryImport.getSelectionRange();
+		assertEquals(new Range(path.getEnd(), path.getEnd()), leafImport.getRange());
+		assertEquals(new Range(path.getStart(), path.getStart()), leafImport.getChildren().get(0).getRange());
+	}
 
-		SymbolsModel lsp4eModel = new SymbolsModel();
-		lsp4eModel.setUri(document.toUri());
-		lsp4eModel.update(symbols.stream()
-			.map(symbol -> Either.<SymbolInformation, DocumentSymbol>forRight(symbol))
-			.collect(Collectors.toList()));
-		DocumentSymbolWithURI wrappedLibrary = (DocumentSymbolWithURI) lsp4eModel.getElements()[0];
-		DocumentSymbolWithURI wrappedLeaf = (DocumentSymbolWithURI) lsp4eModel.getChildren(wrappedLibrary)[0];
-		DocumentSymbolWithURI wrappedLeafOperation =
-			(DocumentSymbolWithURI) lsp4eModel.getChildren(wrappedLeaf)[0];
-		assertEquals("leaf.eol", wrappedLeaf.symbol.getName());
-		assertEquals("leaf", wrappedLeafOperation.symbol.getName());
+	@Test
+	public void cursorOnAnImportRevealsTheImportRatherThanItsDeclarations() throws Exception {
+		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
+		Files.writeString(directory.resolve("leaf.eol"), "operation leaf() {}", StandardCharsets.UTF_8);
+		Files.writeString(directory.resolve("library.eol"),
+			"import 'leaf.eol';\noperation middle() {}", StandardCharsets.UTF_8);
+		Path document = directory.resolve("main.eol");
+		String importStatement = "import 'library.eol';";
+		String source = importStatement + "\noperation root() {}";
+		Files.writeString(document, source, StandardCharsets.UTF_8);
+
+		List<DocumentSymbol> symbols = documentSymbols(open(document, "eol", source));
+		int afterPath = importStatement.indexOf(';');
+		for (int character = 0; character <= importStatement.length(); character++) {
+			assertEquals("cursor at character " + character,
+				character == afterPath ? List.of("library.eol", "leaf.eol") : List.of("library.eol"),
+				names(revealedSymbols(symbols, new Position(0, character))));
+		}
 	}
 
 	@Test
@@ -216,146 +220,7 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 	}
 
 	@Test
-	public void importedSymbolNavigationOpensItsRealLocation() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path leaf = directory.resolve("leaf.eol");
-		Files.writeString(leaf, "operation leaf() {}", StandardCharsets.UTF_8);
-		Files.writeString(directory.resolve("library.eol"),
-			"import 'leaf.eol';\noperation middle() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		Location location = navigate(uri, libraryImport, List.of(0, 0));
-
-		assertNotNull(location);
-		assertEquals(leaf.toFile().getCanonicalFile().toURI(), URI.create(location.getUri()));
-		assertEquals(new Position(0, 10), location.getRange().getStart());
-		assertEquals(new Position(0, 14), location.getRange().getEnd());
-	}
-
-	@Test
-	public void importedSymbolNavigationUsesChildIndexForDuplicateSymbols() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path library = directory.resolve("library.eol");
-		Files.writeString(library,
-			"operation duplicate() {}\noperation duplicate() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		assertEquals(List.of("duplicate", "duplicate"), names(libraryImport.getChildren()));
-		Location location = navigate(uri, libraryImport, List.of(1));
-
-		assertNotNull(location);
-		assertEquals(new Position(1, 10), location.getRange().getStart());
-		assertEquals(new Position(1, 19), location.getRange().getEnd());
-	}
-
-	@Test
-	public void staleDuplicateSymbolNavigationDoesNotSelectAnotherDuplicate() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path library = directory.resolve("library.eol");
-		Files.writeString(library,
-			"operation duplicate() {}\noperation duplicate() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		didChange(library.toFile(), 2,
-			"operation inserted() {}\noperation duplicate() {}\noperation duplicate() {}");
-
-		assertNull(navigate(uri, libraryImport, List.of(1)));
-	}
-
-	@Test
-	public void staleOutOfBoundsIndexFallsBackToUniqueSymbol() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path library = directory.resolve("library.eol");
-		Files.writeString(library,
-			"operation removed() {}\noperation retained() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		didChange(library.toFile(), 2, "operation retained() {}");
-
-		Location location = navigate(uri, libraryImport, List.of(1));
-		assertNotNull(location);
-		assertEquals(new Position(0, 10), location.getRange().getStart());
-		assertEquals(new Position(0, 18), location.getRange().getEnd());
-	}
-
-	@Test
-	public void importedSymbolNavigationUsesCurrentImportedBuffer() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path library = directory.resolve("library.eol");
-		Files.writeString(library, "operation imported() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		didChange(library.toFile(), 2, "operation added() {}\noperation imported() {}");
-
-		Location location = navigate(uri, libraryImport, List.of(0));
-
-		assertNotNull(location);
-		assertEquals(library.toFile().getCanonicalFile().toURI(), URI.create(location.getUri()));
-		assertEquals(new Position(1, 10), location.getRange().getStart());
-		assertEquals(new Position(1, 18), location.getRange().getEnd());
-	}
-
-	@Test
-	public void importedSymbolNavigationRejectsHashCollidingReplacement() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path library = directory.resolve("library.eol");
-		Files.writeString(library, "operation Aa() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		didChange(library.toFile(), 2, "operation BB() {}");
-
-		assertNull(navigate(uri, libraryImport, List.of(0)));
-	}
-
-	@Test
-	public void latestImportedSymbolNavigationRequestWins() throws Exception {
-		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
-		Path library = directory.resolve("library.eol");
-		Files.writeString(library,
-			"operation first() {}\noperation second() {}", StandardCharsets.UTF_8);
-		Path document = directory.resolve("main.eol");
-		String source = "import 'library.eol';\noperation root() {}";
-		Files.writeString(document, source, StandardCharsets.UTF_8);
-
-		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
-		var first = EpsilonWorkspaceService.createOpenDocumentSymbolCommand(
-			URI.create(uri), libraryImport, List.of(0));
-		var second = EpsilonWorkspaceService.createOpenDocumentSymbolCommand(
-			URI.create(uri), libraryImport, List.of(1));
-
-		Location secondLocation = executeNavigation(second);
-		assertNotNull(secondLocation);
-		assertEquals(new Position(1, 10), secondLocation.getRange().getStart());
-		assertNull(executeNavigation(first));
-	}
-
-	@Test
-	public void absoluteImportNavigationUsesCurrentImportedBuffer() throws Exception {
+	public void absoluteImportOutlineUsesCurrentImportedBuffer() throws Exception {
 		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols");
 		Path library = directory.resolve("library.eol");
 		Files.writeString(library, "operation imported() {}", StandardCharsets.UTF_8);
@@ -365,14 +230,9 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		Files.writeString(document, source, StandardCharsets.UTF_8);
 
 		String uri = open(document, "eol", source);
-		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
+		assertEquals(List.of("imported"), names(documentSymbols(uri).get(0).getChildren()));
 		didChange(library.toFile(), 2, "operation added() {}\noperation imported() {}");
 		assertEquals(List.of("added", "imported"), names(documentSymbols(uri).get(0).getChildren()));
-
-		Location location = navigate(uri, libraryImport, List.of(0));
-
-		assertNotNull(location);
-		assertEquals(new Position(1, 10), location.getRange().getStart());
 	}
 
 	@Test
@@ -389,15 +249,10 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		String uri = open(document, "eol", source);
 		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
 		assertEquals(List.of("imported"), names(libraryImport.getChildren()));
-
-		Location location = navigate(uri, libraryImport, List.of(0));
-
-		assertNotNull(location);
-		assertEquals(new Position(0, 10), location.getRange().getStart());
 	}
 
 	@Test
-	public void absoluteImportThroughSymlinkUsesCanonicalBufferAndLocation() throws Exception {
+	public void absoluteImportThroughSymlinkUsesCanonicalBuffer() throws Exception {
 		Path directory = Files.createTempDirectory("epsilon-lsp-document-symbols").toRealPath();
 		Path alias = directory.resolveSibling(directory.getFileName() + "-alias");
 		try {
@@ -420,8 +275,6 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		String uri = open(document, "eol", source);
 		DocumentSymbol libraryImport = documentSymbols(uri).get(0);
 		assertEquals(List.of("imported"), names(libraryImport.getChildren()));
-		Location location = navigate(uri, libraryImport, List.of(0));
-		assertEquals(library.toFile().getCanonicalFile().toURI(), URI.create(location.getUri()));
 
 		didChange(library.toFile(), 2, "operation added() {}\noperation imported() {}");
 		assertEquals(List.of("added", "imported"), names(documentSymbols(uri).get(0).getChildren()));
@@ -759,16 +612,6 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		return uri;
 	}
 
-	private Location navigate(String uri, DocumentSymbol root, List<Integer> childPath) throws Exception {
-		return executeNavigation(EpsilonWorkspaceService.createOpenDocumentSymbolCommand(
-			URI.create(uri), root, childPath));
-	}
-
-	private Location executeNavigation(ExecuteCommandParams command) throws Exception {
-		Object result = server.getWorkspaceService().executeCommand(command).get(5, TimeUnit.SECONDS);
-		return EpsilonWorkspaceService.toDocumentSymbolLocation(result);
-	}
-
 	private List<DocumentSymbol> documentSymbols(String uri) throws Exception {
 		List<Either<SymbolInformation, DocumentSymbol>> response = documentSymbolResponse(uri);
 		assertTrue(response.stream().allMatch(Either::isRight));
@@ -793,6 +636,26 @@ public class DocumentSymbolTest extends AbstractEpsilonLanguageServerTest {
 		return symbols.stream()
 			.map(symbol -> EpsilonSymbolDetails.of(symbol.getName(), symbol.getDetail()))
 			.collect(Collectors.toList());
+	}
+
+	/**
+	 * Returns the symbols that outlines such as LSP4E's and VS Code's reveal for
+	 * a cursor: at each level, the first symbol whose range contains the cursor.
+	 */
+	private List<DocumentSymbol> revealedSymbols(List<DocumentSymbol> symbols, Position cursor) {
+		List<DocumentSymbol> revealed = new ArrayList<>();
+		for (List<DocumentSymbol> level = symbols; level != null;) {
+			DocumentSymbol containing = level.stream()
+				.filter(symbol -> compare(symbol.getRange().getStart(), cursor) <= 0
+					&& compare(cursor, symbol.getRange().getEnd()) <= 0)
+				.findFirst().orElse(null);
+			if (containing == null) {
+				break;
+			}
+			revealed.add(containing);
+			level = containing.getChildren();
+		}
+		return revealed;
 	}
 
 	private int compare(Position first, Position second) {

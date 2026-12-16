@@ -171,7 +171,8 @@ final class DocumentSymbolExtractor {
 			List<DocumentSymbol> children = imported.symbols;
 			if (!children.isEmpty()) {
 				locations.putAll(imported.locations);
-				reanchor(children, importSymbol.getRange(), importSymbol.getSelectionRange());
+				Range path = importSymbol.getSelectionRange();
+				anchor(children, path.getEnd(), path.getStart());
 				importSymbol.setChildren(children);
 			}
 		}
@@ -345,12 +346,22 @@ final class DocumentSymbolExtractor {
 		}
 	}
 
-	private static void reanchor(List<DocumentSymbol> symbols, Range range, Range selectionRange) {
+	/**
+	 * Gives imported declarations, which are not in this document, empty ranges
+	 * in the path of their import. Clients reveal the deepest symbol whose range
+	 * contains the cursor (LSP4E's outline does so after every cursor move,
+	 * including the one caused by selecting the import), so declarations spanning
+	 * the import statement would be revealed, and their parents expanded, whenever
+	 * the cursor is on it. Instead, only a cursor right after the path reveals a
+	 * directly imported declaration, and the declarations of nested imports,
+	 * placed at the start of the path, are never revealed.
+	 */
+	private static void anchor(List<DocumentSymbol> symbols, Position position, Position nestedPosition) {
 		for (DocumentSymbol symbol : symbols) {
-			symbol.setRange(copy(range));
-			symbol.setSelectionRange(copy(selectionRange));
+			symbol.setRange(new Range(copy(position), copy(position)));
+			symbol.setSelectionRange(new Range(copy(position), copy(position)));
 			if (symbol.getChildren() != null) {
-				reanchor(symbol.getChildren(), range, selectionRange);
+				anchor(symbol.getChildren(), nestedPosition, nestedPosition);
 			}
 		}
 	}

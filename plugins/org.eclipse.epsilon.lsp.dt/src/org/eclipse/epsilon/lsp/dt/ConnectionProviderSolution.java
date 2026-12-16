@@ -30,7 +30,6 @@ public class ConnectionProviderSolution implements StreamConnectionProvider {
 	private InputStream errorStream;
 	private Future<Void> listener;
 	private Collection<Closeable> streams = new ArrayList<>(4);
-	private boolean navigationInstalled;
 
 	private static EpsilonLanguageServer createLanguageServer() {
 		EpsilonLanguageServer languageServer = new EpsilonLanguageServer();
@@ -58,8 +57,6 @@ public class ConnectionProviderSolution implements StreamConnectionProvider {
 		streams.add(serverOutputStream);
 		streams.add(errorStream);
 		languageServer.connect(launcher.getRemoteProxy());
-		ImportedDocumentSymbolNavigation.install();
-		navigationInstalled = true;
 	}
 
 	@Override
@@ -74,10 +71,6 @@ public class ConnectionProviderSolution implements StreamConnectionProvider {
 
 	@Override
 	public void stop() {
-		if (navigationInstalled) {
-			ImportedDocumentSymbolNavigation.uninstall();
-			navigationInstalled = false;
-		}
 		streams.forEach(stream -> {
 			try {
 				stream.close();

@@ -26,7 +26,6 @@ import org.eclipse.lsp4j.CompletionOptions;
 import org.eclipse.lsp4j.DidChangeWatchedFilesCapabilities;
 import org.eclipse.lsp4j.DidChangeWatchedFilesRegistrationOptions;
 import org.eclipse.lsp4j.DocumentSymbolCapabilities;
-import org.eclipse.lsp4j.ExecuteCommandOptions;
 import org.eclipse.lsp4j.FileSystemWatcher;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.InitializeResult;
@@ -146,8 +145,6 @@ public class EpsilonLanguageServer implements LanguageServer {
         res.getCapabilities().setDeclarationProvider(true);
         res.getCapabilities().setDefinitionProvider(true);
         res.getCapabilities().setDocumentSymbolProvider(true);
-		res.getCapabilities().setExecuteCommandProvider(
-			new ExecuteCommandOptions(List.of(EpsilonWorkspaceService.OPEN_DOCUMENT_SYMBOL_COMMAND)));
 
         analyser = new Analyser(this);
         return CompletableFuture.completedFuture(res);

@@ -3314,10 +3314,8 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 	private void addTypeCompletions(Map<String, EolCompletion> completions, TypeCompletionContext typeCompletion) {
 		if (typeCompletion.modelName == null && !typeCompletion.hasPackageQualifier()) {
 			addBuiltinTypeCompletions(completions, typeCompletion.prefix);
-		}
-
-		if (typeCompletion.typeExpression && typeCompletion.modelName == null && !typeCompletion.hasPackageQualifier()
-				&& !typeCompletion.prefix.isEmpty()) {
+			// Model names start qualified type names such as M!A, in type expressions and in other
+			// expressions alike, so they are proposed wherever unqualified type names are
 			addModelNameCompletions(completions, typeCompletion.prefix);
 		}
 
@@ -3370,7 +3368,8 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 	private void addModelNameCompletions(Map<String, EolCompletion> completions, String prefix) {
 		for (String modelName : context.modelDeclarations.keySet()) {
 			String name = modelName + "!";
-			if (name.startsWith(prefix)) {
+			// The default model of programs that declare none has no name that can qualify types
+			if (!DEFAULT_MODEL_NAME.equals(modelName) && name.startsWith(prefix)) {
 				completions.putIfAbsent(name, new EolCompletion(name, EolCompletionKind.MODEL, null, "model"));
 			}
 		}

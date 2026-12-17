@@ -70,7 +70,7 @@ public class EtlStaticAnalyser extends ErlStaticAnalyser implements IEtlVisitor 
 		 */
 		@Override
 		public EolType getReturnType(EolType contextType, List<EolType> parameterTypes) {
-			return getEquivalentsType(this, contextType, null);
+			return getEquivalentsType(getName(), contextType, null);
 		}
 	}
 
@@ -186,32 +186,27 @@ public class EtlStaticAnalyser extends ErlStaticAnalyser implements IEtlVisitor 
 
 	/**
 	 * Unlike =, ::= assigns the equivalents of its value (see {@link EquivalentAssignmentStatement}),
-	 * which depend on the rules that transform the value at runtime, so their type is not
-	 * checked against the target.
+	 * as equivalent() called on the value without rule names returns them.
 	 */
 	@Override
-	public void visit(AssignmentStatement assignmentStatement) {
-		if (!(assignmentStatement instanceof EquivalentAssignmentStatement)) {
-			super.visit(assignmentStatement);
-			return;
-		}
-		assignmentStatement.getValueExpression().accept(this);
-		Expression targetExpression = assignmentStatement.getTargetExpression();
-		targetExpression.accept(this);
-		setResolvedType(assignmentStatement, getResolvedType(targetExpression));
+	protected EolType getAssignedType(AssignmentStatement assignmentStatement) {
+		EolType valueType = super.getAssignedType(assignmentStatement);
+		return assignmentStatement instanceof EquivalentAssignmentStatement
+			? getEquivalentsType("equivalent", valueType, null) : valueType;
 	}
 
 	/**
 	 * Assigning a collection to a multi-valued feature of a model element replaces the elements
-	 * of the feature with those of the collection, so in t.refs = s.refs.equivalent() only the
-	 * equivalents need to be assignable to the elements of t.refs, whichever kinds of collection
-	 * the two are.
+	 * of the feature with those of the collection, so in t.refs = s.refs.equivalent(), as in
+	 * t.refs ::= s.refs, only the equivalents need to be assignable to the elements of t.refs,
+	 * whichever kinds of collection the two are.
 	 */
 	@Override
 	protected void checkAssignment(AssignmentStatement assignmentStatement, EolType targetType, EolType valueType) {
 		if (targetType instanceof EolCollectionType && valueType instanceof EolCollectionType
 				&& isModelElementProperty(assignmentStatement.getTargetExpression())
-				&& isEquivalentCall(assignmentStatement.getValueExpression())) {
+				&& (assignmentStatement instanceof EquivalentAssignmentStatement
+					|| isEquivalentCall(assignmentStatement.getValueExpression()))) {
 			super.checkAssignment(assignmentStatement, ((EolCollectionType) targetType).getContentType(),
 				((EolCollectionType) valueType).getContentType());
 		}
@@ -224,8 +219,7 @@ public class EtlStaticAnalyser extends ErlStaticAnalyser implements IEtlVisitor 
 	protected EolType getReturnType(IStaticOperation operation, OperationCallExpression operationCallExpression,
 			EolType contextType, List<EolType> parameterTypes) {
 		if (operation instanceof EquivalentStaticOperation) {
-			return getEquivalentsType((EquivalentStaticOperation) operation, contextType,
-				getRuleNames(operationCallExpression));
+			return getEquivalentsType(operation.getName(), contextType, getRuleNames(operationCallExpression));
 		}
 		return super.getReturnType(operation, operationCallExpression, contextType, parameterTypes);
 	}
@@ -238,16 +232,16 @@ public class EtlStaticAnalyser extends ErlStaticAnalyser implements IEtlVisitor 
 	 * equivalents() returns a Sequence of the equivalents() of its elements, and equivalent() the
 	 * targets of all its elements, flattened into a Sequence.
 	 *
+	 * @param operationName equivalent or equivalents.
 	 * @param ruleNames The names of the rules that the call passes, or null if it passes none
 	 *                  or names that are only known at runtime.
 	 */
-	private EolType getEquivalentsType(EquivalentStaticOperation operation, EolType contextType,
-			Set<String> ruleNames) {
-		boolean equivalents = "equivalents".equals(operation.getName());
+	private EolType getEquivalentsType(String operationName, EolType contextType, Set<String> ruleNames) {
+		boolean equivalents = "equivalents".equals(operationName);
 		if (contextType instanceof EolUnionType) {
 			List<EolType> types = new ArrayList<>();
 			for (EolType type : ((EolUnionType) contextType).containedTypes) {
-				types.add(getEquivalentsType(operation, type, ruleNames));
+				types.add(getEquivalentsType(operationName, type, ruleNames));
 			}
 			return EolUnionType.of(types);
 		}

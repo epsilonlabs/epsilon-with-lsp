@@ -430,12 +430,16 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		valueExpression.accept(this);
 
 		// If the target is a property call on a Tuple, pre-register the property type
-		// before visiting the target so the PropertyCallExpression visitor finds it
+		// before visiting the target so the PropertyCallExpression visitor finds it.
+		// Visiting the target visits the owner of the property again, and reports its
+		// problems then, so those found now are dropped.
 		if (targetExpression instanceof PropertyCallExpression) {
 			PropertyCallExpression pce = (PropertyCallExpression) targetExpression;
+			int markerCount = markers.size();
 			pce.getTargetExpression().accept(this);
+			markers.subList(markerCount, markers.size()).clear();
 			EolType ownerType = getResolvedType(pce.getTargetExpression());
-			EolType valueType = getResolvedType(valueExpression);
+			EolType valueType = getAssignedType(assignmentStatement);
 			if (ownerType instanceof EolTupleType && !(valueType.equals(EolAnyType.Instance))) {
 				String propertyName = pce.getNameExpression().getName();
 				((EolTupleType) ownerType).setPropertyType(propertyName, valueType);
@@ -445,7 +449,7 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		targetExpression.accept(this);
 
 		EolType targetType = getResolvedType(targetExpression);
-		EolType valueType = getResolvedType(valueExpression);
+		EolType valueType = getAssignedType(assignmentStatement);
 
 		if (targetExpression instanceof VariableDeclaration && targetType instanceof EolTupleType
 				&& valueType instanceof EolTupleType) {
@@ -456,6 +460,15 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 		}
 		setResolvedType(assignmentStatement, targetType);
 		checkAssignment(assignmentStatement, targetType, valueType);
+	}
+
+	/**
+	 * Returns the type of what an assignment assigns to its target: by default, its value.
+	 * Subclasses can override it for assignments that assign something else, e.g. the
+	 * equivalents of the value.
+	 */
+	protected EolType getAssignedType(AssignmentStatement assignmentStatement) {
+		return getResolvedType(assignmentStatement.getValueExpression());
 	}
 
 	/**
@@ -471,12 +484,13 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 			valueType = new EolModelElementType(((EolModelElementType) valueType).getMetaClass());
 
 		if (!valueType.isAssignableTo(targetType)) {
+			Expression valueExpression = assignmentStatement.getValueExpression();
+			EolType assignedType = getAssignedType(assignmentStatement);
+			EolType requiredType = getResolvedType(assignmentStatement.getTargetExpression());
 			if (mayBeAssignable(valueType, targetType)) {
-				createTypeCompatibilityWarning(assignmentStatement.getTargetExpression(),
-						assignmentStatement.getValueExpression());
+				createTypeCompatibilityWarning(valueExpression, assignedType, requiredType);
 			} else {
-				createTypeCompatibilityError(assignmentStatement.getTargetExpression(),
-						assignmentStatement.getValueExpression());
+				createTypeCompatibilityError(valueExpression, assignedType, requiredType);
 			}
 		}
 	}
@@ -3507,14 +3521,32 @@ public class EolStaticAnalyser implements IModuleValidator, IEolVisitor {
 	}
 
 	public void createTypeCompatibilityWarning(Expression requiredExpression, Expression providedExpression) {
-		markers.add(new ModuleMarker(providedExpression,
-				getResolvedType(providedExpression) + " may not be assigned to " + getResolvedType(requiredExpression),
-				Severity.Warning));
+		createTypeCompatibilityWarning(providedExpression, getResolvedType(providedExpression),
+				getResolvedType(requiredExpression));
 	}
 
 	public void createTypeCompatibilityError(Expression requiredExpression, Expression providedExpression) {
-		markers.add(new ModuleMarker(providedExpression,
-				getResolvedType(providedExpression) + " cannot be assigned to " + getResolvedType(requiredExpression),
+		createTypeCompatibilityError(providedExpression, getResolvedType(providedExpression),
+				getResolvedType(requiredExpression));
+	}
+
+	/**
+	 * Warns, on the expression that provides a value, that a value of the provided type may
+	 * not be assigned to a target of the required type.
+	 */
+	protected void createTypeCompatibilityWarning(Expression providedExpression, EolType providedType,
+			EolType requiredType) {
+		markers.add(new ModuleMarker(providedExpression, providedType + " may not be assigned to " + requiredType,
+				Severity.Warning));
+	}
+
+	/**
+	 * Reports, on the expression that provides a value, that a value of the provided type
+	 * cannot be assigned to a target of the required type.
+	 */
+	protected void createTypeCompatibilityError(Expression providedExpression, EolType providedType,
+			EolType requiredType) {
+		markers.add(new ModuleMarker(providedExpression, providedType + " cannot be assigned to " + requiredType,
 				Severity.Error));
 	}
 

@@ -1,0 +1,13 @@
+// The owner of an assigned property is visited before the property, to find out
+// whether the assignment adds the property to a tuple, but its problems are only
+// reported once
+
+undefinedVariable.name = "Alice";
+
+var alice : Tuple = new Tuple;
+alice.name = "Alice";
+/*String*/alice.name;
+alice.address.street = "Main Street";
+
+//![5:0-5:17] Undefined variable or type undefinedVariable
+//![10:6-10:13] Property 'address' not found

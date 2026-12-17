@@ -3,7 +3,8 @@ model Target driver EMF {nsuri="sa"};
 
 // A greedy rule transforms the objects of the subtypes of its source type, so
 // Item2B may transform a menu that is also a predefined item, a PredefinedMenu.
-// Item2C only transforms objects that are just predefined items, not menus.
+// Item2C only transforms objects that are just predefined items, not menus, so
+// the equivalent of a menu, which ::= assigns, cannot be a C.
 
 @greedy
 rule Item2B
@@ -19,4 +20,7 @@ rule Item2C
 post {
 	var menu : Tool!Menu;
 	/*Target!B*/menu.equivalent();
+	var c : Target!C ::= menu;
 }
+
+//![23:22-23:26] Target!B cannot be assigned to Target!C

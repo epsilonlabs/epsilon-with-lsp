@@ -15,6 +15,9 @@ model Target driver EMF {nsuri="sa"};
 // A multi-valued feature can be assigned equivalents that can be assigned to its
 // elements, whichever kinds of collection the two are, and may not be assigned
 // equivalents of which only some types can be.
+//
+// ::= assigns the equivalent() of its value, so t.f ::= v is checked as
+// t.f = v.equivalent() is.
 
 pre {
 	var classifier : Source!EClassifier;
@@ -46,6 +49,11 @@ rule Class2B
 	b.feature1 = s.eAttributes.first().equivalent();
 	b.feature1 = s.ePackage.equivalent();
 	b.feature1 = s.eSuperTypes.equivalent();
+
+	b.feature1 ::= s.eStructuralFeatures.first().eType;
+	b.feature1 ::= s.eAttributes.first();
+	b.feature1 ::= s.ePackage;
+	b.feature1 ::= s.eSuperTypes;
 }
 
 rule DataType2C
@@ -93,9 +101,19 @@ rule Package2Container
 	c.objects = s.eClassifiers.first().equivalents();
 	c.objects = s.eSubpackages.equivalent();
 	c.objects = Sequence{s, s.eClassifiers.first()}.equivalent();
+
+	c.objects ::= s.eClassifiers;
+	c.objects ::= s.eClassifiers.first();
+	c.objects ::= s.eSubpackages;
+	c.objects ::= Sequence{s, s.eClassifiers.first()};
 }
 
-//![47:14-47:37] Target!container cannot be assigned to A
-//![48:14-48:40] Sequence<Target!B|Target!C> cannot be assigned to A
-//![94:13-94:40] Sequence<Target!container> cannot be assigned to OrderedSet<A>
-//?[95:13-95:61] Sequence<Target!B|Target!C|Target!container> may not be assigned to OrderedSet<A>
+//![50:14-50:37] Target!container cannot be assigned to A
+//![51:14-51:40] Sequence<Target!B|Target!C> cannot be assigned to A
+//![55:16-55:26] Target!container cannot be assigned to A
+//![56:16-56:29] Sequence<Target!B|Target!C> cannot be assigned to A
+//![102:13-102:40] Sequence<Target!container> cannot be assigned to OrderedSet<A>
+//?[103:13-103:61] Sequence<Target!B|Target!C|Target!container> may not be assigned to OrderedSet<A>
+//![106:15-106:37] Target!B|Target!C cannot be assigned to OrderedSet<A>
+//![107:15-107:29] Sequence<Target!container> cannot be assigned to OrderedSet<A>
+//?[108:15-108:50] Sequence<Target!B|Target!C|Target!container> may not be assigned to OrderedSet<A>
